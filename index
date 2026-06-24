@@ -1,0 +1,406 @@
+const {
+    Client,
+    GatewayIntentBits,
+    SlashCommandBuilder,
+    REST,
+    Routes,
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ModalBuilder,
+    TextInputBuilder,
+    TextInputStyle
+} = require('discord.js');
+
+const config = require('./config.json');
+
+const CARGO_MM = '1519170120373637160';
+const CANAL_REGISTROS = '1519170093659979867';
+
+const CARGOS_APROVADORES = [
+    '1519386649958809691',
+    '1519386573529944317',
+    '1519386601300557946',
+    '1519386543020834939',
+    '1519386352888582254'
+];
+
+const client = new Client({
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMembers
+    ]
+});
+
+const commands = [
+    new SlashCommandBuilder()
+        .setName('registro')
+        .setDescription('Envia o painel de registro'),
+
+    new SlashCommandBuilder()
+        .setName('painel-vendas')
+        .setDescription('Envia o painel de vendas'),
+
+    new SlashCommandBuilder()
+        .setName('painel-saques')
+        .setDescription('Envia o painel de saques')
+].map(cmd => cmd.toJSON());
+
+const rest = new REST({ version: '10' }).setToken(config.token);
+
+(async () => {
+    try {
+        await rest.put(
+            Routes.applicationGuildCommands(
+                config.clientId,
+                config.guildId
+            ),
+            { body: commands }
+        );
+
+        console.log('Comando /registro registrado!');
+    } catch (err) {
+        console.error(err);
+    }
+})();
+
+client.once('clientReady', () => {
+    console.log(`Bot online: ${client.user.tag}`);
+});
+
+client.on('interactionCreate', async interaction => {
+
+    // COMANDO
+    if (interaction.isChatInputCommand()) {
+if (interaction.commandName === 'painel-vendas') {
+
+    const embed = new EmbedBuilder()
+        .setColor('#ff4fd8')
+        .setTitle('🛒 Sistema de Vendas')
+        .setDescription('Clique abaixo para registrar uma venda.')
+        .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749');
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('registrar_venda')
+            .setLabel('🛒 Registrar Venda')
+            .setStyle(ButtonStyle.Primary)
+    );
+
+    return interaction.reply({
+        embeds: [embed],
+        components: [row]
+    });
+}
+
+if (interaction.commandName === 'painel-saques') {
+
+    const embed = new EmbedBuilder()
+        .setColor('#ff4fd8')
+        .setTitle('💰 Sistema de Saques')
+        .setDescription('Clique abaixo para solicitar um saque.')
+        .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749');
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('solicitar_saque')
+            .setLabel('💰 Solicitar Saque')
+            .setStyle(ButtonStyle.Success)
+    );
+
+    return interaction.reply({
+        embeds: [embed],
+        components: [row]
+    });
+}
+        if (interaction.commandName === 'registro') {
+
+           const embed = new EmbedBuilder()
+    .setColor('#ff4fd8')
+    .setTitle('📋 Sistema de Registro')
+    .setDescription('Clique no botão abaixo para realizar seu registro.')
+    .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749');
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('registrar')
+                    .setLabel('Registrar-se')
+                    .setStyle(ButtonStyle.Success)
+            );
+
+            return interaction.reply({
+                embeds: [embed],
+                components: [row]
+            });
+        }
+    }
+
+    // BOTÃO REGISTRAR
+    if (interaction.isButton() && interaction.customId === 'registrar') {
+
+        const modal = new ModalBuilder()
+            .setCustomId('form_registro')
+            .setTitle('Formulário de Registro');
+
+        const nome = new TextInputBuilder()
+            .setCustomId('nome')
+            .setLabel('Nome no jogo')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const telefone = new TextInputBuilder()
+            .setCustomId('telefone')
+            .setLabel('Telefone')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const idJogo = new TextInputBuilder()
+            .setCustomId('idjogo')
+            .setLabel('ID')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const recrutador = new TextInputBuilder()
+            .setCustomId('recrutador')
+            .setLabel('Recrutador')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(false);
+
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(nome),
+            new ActionRowBuilder().addComponents(telefone),
+            new ActionRowBuilder().addComponents(idJogo),
+            new ActionRowBuilder().addComponents(recrutador)
+        );
+
+        return interaction.showModal(modal);
+    }
+
+    // FORMULÁRIO
+    if (interaction.isModalSubmit()) {
+
+        if (interaction.customId === 'form_registro') {
+
+            const nome = interaction.fields.getTextInputValue('nome');
+            const telefone = interaction.fields.getTextInputValue('telefone');
+            const idJogo = interaction.fields.getTextInputValue('idjogo');
+            const recrutador = interaction.fields.getTextInputValue('recrutador') || 'Nenhum';
+
+            const canal = interaction.guild.channels.cache.get(CANAL_REGISTROS);
+
+            const embed = new EmbedBuilder()
+    .setColor('#ff4fd8')
+    .setTitle('📋 Novo Registro')
+    .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749')
+    .addFields(
+        { name: '👤 Nome', value: nome, inline: true },
+        { name: '📞 Telefone', value: telefone, inline: true },
+        { name: '🆔 ID', value: idJogo, inline: true },
+        { name: '🎯 Recrutador', value: recrutador }
+    )
+    .setFooter({
+        text: interaction.user.id
+    })
+    .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId(`aprovar_${interaction.user.id}`)
+                    .setLabel('✅ Aprovar')
+                    .setStyle(ButtonStyle.Success),
+
+                new ButtonBuilder()
+                    .setCustomId(`reprovar_${interaction.user.id}`)
+                    .setLabel('❌ Reprovar')
+                    .setStyle(ButtonStyle.Danger)
+            );
+
+            await canal.send({
+                embeds: [embed],
+                components: [row]
+            });
+
+            return interaction.reply({
+                content: '✅ Registro enviado para análise.',
+                flags: 64
+            });
+        }
+    }
+
+// APROVAR / REPROVAR
+if (interaction.isButton()) {
+
+    if (
+        !interaction.customId.startsWith('aprovar_') &&
+        !interaction.customId.startsWith('reprovar_')
+    ) return;
+
+    const autorizado = interaction.member.roles.cache.some(role =>
+        CARGOS_APROVADORES.includes(role.id)
+    );
+
+    if (!autorizado) {
+        return interaction.reply({
+            content: '❌ Sem permissão.',
+            flags: 64
+        });
+    }
+
+    try {
+
+        const userId = interaction.customId.split('_')[1];
+
+        const membro = await interaction.guild.members
+            .fetch(userId)
+            .catch(() => null);
+
+        if (interaction.customId.startsWith('aprovar_')) {
+
+            if (membro) {
+
+    const embedOriginal = interaction.message.embeds[0];
+
+    const nome =
+        embedOriginal.fields.find(f => f.name === 'Nome')?.value || 'MM';
+
+    const id =
+        embedOriginal.fields.find(f => f.name === 'ID')?.value || '0';
+
+    try {
+        console.log(`Tentando renomear ${membro.user.tag}`);
+const embedOriginal = interaction.message.embeds[0];
+
+const nome = embedOriginal.fields[0].value;
+const idJogo = embedOriginal.fields[2].value;
+        await membro.setNickname(`MM - ${nome} | ${idJogo}`.substring(0, 32));
+console.log('Apelido alterado!');
+    } catch (erro) {
+    console.log('ERRO COMPLETO:');
+    console.error(erro);
+}
+
+    await membro.roles.add(CARGO_MM);
+}
+
+            return interaction.update({
+                embeds: [
+                    EmbedBuilder.from(interaction.message.embeds[0])
+                        .setColor('Green')
+                        .setFooter({
+                            text: 'REGISTRO APROVADO'
+                        })
+                ],
+                components: []
+            });
+        }
+
+        if (interaction.customId.startsWith('reprovar_')) {
+
+            return interaction.update({
+                embeds: [
+                    EmbedBuilder.from(interaction.message.embeds[0])
+                        .setColor('Red')
+                        .setFooter({
+                            text: 'REGISTRO REPROVADO'
+                        })
+                ],
+                components: []
+            });
+        }
+
+        } catch (erro) {
+        console.log(erro);
+
+        return interaction.reply({
+            content: '❌ Erro ao processar aprovação.',
+            flags: 64
+        });
+    }
+}
+
+if (interaction.isButton() && interaction.customId === 'registrar_venda') {
+    const modal = new ModalBuilder()
+        .setCustomId('modal_venda')
+        .setTitle('Registrar Venda');
+
+    const cliente = new TextInputBuilder()
+        .setCustomId('cliente')
+        .setLabel('Cliente')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    const produto = new TextInputBuilder()
+        .setCustomId('produto')
+        .setLabel('Produto')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    const quantidade = new TextInputBuilder()
+        .setCustomId('quantidade')
+        .setLabel('Quantidade')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    const valor = new TextInputBuilder()
+        .setCustomId('valor')
+        .setLabel('Valor')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(cliente),
+        new ActionRowBuilder().addComponents(produto),
+        new ActionRowBuilder().addComponents(quantidade),
+        new ActionRowBuilder().addComponents(valor)
+    );
+
+    return interaction.showModal(modal);
+}
+    if (interaction.isButton() && interaction.customId === 'solicitar_saque') {
+
+    const modal = new ModalBuilder()
+        .setCustomId('modal_saque')
+        .setTitle('Solicitação de Saque');
+
+    const valor = new TextInputBuilder()
+        .setCustomId('valor')
+        .setLabel('Valor do Saque')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    const motivo = new TextInputBuilder()
+        .setCustomId('motivo')
+        .setLabel('Motivo')
+        .setStyle(TextInputStyle.Paragraph)
+        .setRequired(true);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(valor),
+        new ActionRowBuilder().addComponents(motivo)
+    );
+
+    return interaction.showModal(modal);
+}
+
+if (interaction.isModalSubmit()) 
+    if (interaction.customId === 'modal_venda') {
+
+    const cliente = interaction.fields.getTextInputValue('cliente');
+    const produto = interaction.fields.getTextInputValue('produto');
+    const quantidade = interaction.fields.getTextInputValue('quantidade');
+    const valor = interaction.fields.getTextInputValue('valor');
+
+    // enviar embed para CANAL_VENDAS
+}
+if (interaction.customId === 'modal_saque') {
+
+    const valor = interaction.fields.getTextInputValue('valor');
+    const motivo = interaction.fields.getTextInputValue('motivo');
+
+    // enviar embed para CANAL_SAQUES
+}
+
+});
+
+client.login(config.token);
