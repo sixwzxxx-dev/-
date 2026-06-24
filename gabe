@@ -1,3 +1,203 @@
+const {
+    Client,
+    GatewayIntentBits,
+    SlashCommandBuilder,
+    REST,
+    Routes,
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ModalBuilder,
+    TextInputBuilder,
+    TextInputStyle
+} = require('discord.js');
+
+const config = require('./config.json');
+
+const CARGO_MM = '1519170120373637160';
+const CANAL_REGISTROS = '1519170093659979867';
+
+const CARGOS_APROVADORES = [
+    '1519386649958809691',
+    '1519386573529944317',
+    '1519386601300557946',
+    '1519386543020834939',
+    '1519386352888582254'
+];
+
+const client = new Client({
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMembers
+    ]
+});
+
+const commands = [
+    new SlashCommandBuilder()
+        .setName('registro')
+        .setDescription('Envia o painel de registro'),
+
+    new SlashCommandBuilder()
+        .setName('painel-vendas')
+        .setDescription('Envia o painel de vendas'),
+
+    new SlashCommandBuilder()
+        .setName('painel-saques')
+        .setDescription('Envia o painel de saques')
+].map(cmd => cmd.toJSON());
+
+const rest = new REST({ version: '10' }).setToken(config.token);
+
+(async () => {
+    try {
+        await rest.put(
+            Routes.applicationGuildCommands(
+                config.clientId,
+                config.guildId
+            ),
+            { body: commands }
+        );
+
+        console.log('Comando /registro registrado!');
+    } catch (err) {
+        console.error(err);
+    }
+})();
+
+client.once('clientReady', () => {
+    console.log(`Bot online: ${client.user.tag}`);
+});
+
+client.on('interactionCreate', async interaction => {
+
+    // COMANDO
+    if (interaction.isChatInputCommand()) {
+if (interaction.commandName === 'painel-vendas') {
+
+    const embed = new EmbedBuilder()
+        .setColor('#ff4fd8')
+        .setTitle('🛒 Sistema de Vendas')
+        .setDescription('Clique abaixo para registrar uma venda.')
+        .setImage('SEU_BANNER_AQUI');
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('registrar_venda')
+            .setLabel('🛒 Registrar Venda')
+            .setStyle(ButtonStyle.Primary)
+    );
+
+    return interaction.reply({
+        embeds: [embed],
+        components: [row]
+    });
+}
+
+if (interaction.commandName === 'painel-saques') {
+
+    const embed = new EmbedBuilder()
+        .setColor('#ff4fd8')
+        .setTitle('💰 Sistema de Saques')
+        .setDescription('Clique abaixo para solicitar um saque.')
+        .setImage('SEU_BANNER_AQUI');
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('solicitar_saque')
+            .setLabel('💰 Solicitar Saque')
+            .setStyle(ButtonStyle.Success)
+    );
+
+    return interaction.reply({
+        embeds: [embed],
+        components: [row]
+    });
+}
+        if (interaction.commandName === 'registro') {
+
+           const embed = new EmbedBuilder()
+    .setColor('#ff4fd8')
+    .setTitle('📋 Sistema de Registro')
+    .setDescription('Clique no botão abaixo para realizar seu registro.')
+    .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749');
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('registrar')
+                    .setLabel('Registrar-se')
+                    .setStyle(ButtonStyle.Success)
+            );
+
+            return interaction.reply({
+                embeds: [embed],
+                components: [row]
+            });
+        }
+    }
+
+    // BOTÃO REGISTRAR
+    if (interaction.isButton() && interaction.customId === 'registrar') {
+
+        const modal = new ModalBuilder()
+            .setCustomId('form_registro')
+            .setTitle('Formulário de Registro');
+
+        const nome = new TextInputBuilder()
+            .setCustomId('nome')
+            .setLabel('Nome no jogo')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const telefone = new TextInputBuilder()
+            .setCustomId('telefone')
+            .setLabel('Telefone')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const idJogo = new TextInputBuilder()
+            .setCustomId('idjogo')
+            .setLabel('ID')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(true);
+
+        const recrutador = new TextInputBuilder()
+            .setCustomId('recrutador')
+            .setLabel('Recrutador')
+            .setStyle(TextInputStyle.Short)
+            .setRequired(false);
+
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(nome),
+            new ActionRowBuilder().addComponents(telefone),
+            new ActionRowBuilder().addComponents(idJogo),
+            new ActionRowBuilder().addComponents(recrutador)
+        );
+
+        return interaction.showModal(modal);
+    }
+
+    // FORMULÁRIO
+    if (interaction.isModalSubmit()) {
+
+        if (interaction.customId === 'form_registro') {
+
+            const nome = interaction.fields.getTextInputValue('nome');
+            const telefone = interaction.fields.getTextInputValue('telefone');
+            const idJogo = interaction.fields.getTextInputValue('idjogo');
+            const recrutador = interaction.fields.getTextInputValue('recrutador') || 'Nenhum';
+
+            const canal = interaction.guild.channels.cache.get(CANAL_REGISTROS);
+
+            const embed = new EmbedBuilder()
+    .setColor('#ff4fd8')
+    .setTitle('📋 Novo Registro')
+    .setImage('https://media.discordapp.net/attachments/1519170093659979867/1519411571376390296/image.png?ex=6a3d75cb&is=6a3c244b&hm=dafd7478f0690a9404e767d5c6ced906e3bb393570f19e438810fda2fefea804&=&format=webp&quality=lossless&width=1872&height=749')
+    .addFields(
+        { name: '👤 Nome', value: nome, inline: true },
+        { name: '📞 Telefone', value: telefone, inline: true },
+        { name: '🆔 ID', value: idJogo, inline: true },
+        { name: '🎯 Recrutador', value: recrutador }
     )
     .setFooter({
         text: interaction.user.id
